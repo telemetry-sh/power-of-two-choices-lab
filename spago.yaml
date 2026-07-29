@@ -1,0 +1,11 @@
+package:
+  name: power-of-two-choices-lab
+  dependencies:
+    - arrays
+    - foldable-traversable
+    - integers
+    - maybe
+    - prelude
+workspace:
+  packageSet:
+    registry: 80.2.0

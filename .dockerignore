@@ -1,0 +1,6 @@
+.git
+.github
+.spago
+node_modules
+output
+npm-debug.log*

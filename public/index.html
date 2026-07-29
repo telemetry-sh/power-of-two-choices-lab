@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="An interactive PureScript lab showing why power-of-two-choices load balancing needs fresh, complete telemetry."
+    />
+    <title>Power of Two Choices Lab · telemetry.sh</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="https://telemetry.sh" aria-label="telemetry.sh home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        telemetry<span>.sh</span>
+      </a>
+      <nav aria-label="Lab links">
+        <a href="#experiment">experiment</a>
+        <a href="#signals">signals</a>
+        <a
+          class="github-link"
+          href="https://github.com/telemetry-sh/power-of-two-choices-lab"
+          >github ↗</a
+        >
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow"><span>lab 91</span> load balancing × observability</p>
+        <div class="hero-grid">
+          <div>
+            <h1>Two choices.<br /><em>One blind spot.</em></h1>
+            <p class="lede">
+              Sampling two backends is famously effective—until stale or missing
+              load telemetry makes the sickest backend look like the emptiest one.
+            </p>
+            <div class="hero-actions">
+              <a class="button primary" href="#experiment">run the experiment</a>
+              <button class="button ghost" id="copy-command" type="button">
+                copy curl command
+              </button>
+            </div>
+          </div>
+          <div class="hero-viz" aria-label="Load balancer illustration">
+            <div class="router">
+              <span>request</span>
+              <strong>pick 2</strong>
+              <small>choose “least loaded”</small>
+            </div>
+            <div class="route-lines" aria-hidden="true"></div>
+            <div class="backend-grid">
+              <div class="backend healthy"><span>01</span><i></i><i></i></div>
+              <div class="backend healthy"><span>02</span><i></i></div>
+              <div class="backend hidden">
+                <span>15</span><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="backend slow">
+                <span>16</span><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+            </div>
+            <div class="blind-label">missing signal → “idle”</div>
+          </div>
+        </div>
+        <div class="proof-strip">
+          <span>model</span>
+          <strong>PureScript 0.15</strong>
+          <span>signals</span>
+          <strong>metrics · logs · traces</strong>
+          <span>output</span>
+          <strong>OTLP/JSON</strong>
+        </div>
+      </section>
+
+      <section class="experiment" id="experiment">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">01 / configure</p>
+            <h2>Make the balancer believe its instruments.</h2>
+          </div>
+          <p>
+            The final two backends are deliberately slow. With incomplete coverage,
+            they report zero load and win comparisons they should lose.
+          </p>
+        </div>
+
+        <form id="controls" class="controls">
+          <label>
+            <span>backends <output for="servers">16</output></span>
+            <input id="servers" name="servers" type="range" min="4" max="32" value="16" />
+          </label>
+          <label>
+            <span>requests / tick <output for="arrivalsPerTick">40</output></span>
+            <input
+              id="arrivalsPerTick"
+              name="arrivalsPerTick"
+              type="range"
+              min="10"
+              max="120"
+              value="40"
+            />
+          </label>
+          <label>
+            <span>telemetry coverage <output for="telemetryCoveragePercent">75%</output></span>
+            <input
+              id="telemetryCoveragePercent"
+              name="telemetryCoveragePercent"
+              type="range"
+              min="25"
+              max="100"
+              step="5"
+              value="75"
+            />
+          </label>
+          <label>
+            <span>observation delay <output for="observationIntervalTicks">10 ticks</output></span>
+            <input
+              id="observationIntervalTicks"
+              name="observationIntervalTicks"
+              type="range"
+              min="1"
+              max="30"
+              value="10"
+            />
+          </label>
+          <label>
+            <span>normal capacity <output for="normalServicePerTick">3</output></span>
+            <input
+              id="normalServicePerTick"
+              name="normalServicePerTick"
+              type="range"
+              min="1"
+              max="8"
+              value="3"
+            />
+          </label>
+          <label>
+            <span>slow backends <output for="slowServerCount">2</output></span>
+            <input
+              id="slowServerCount"
+              name="slowServerCount"
+              type="range"
+              min="1"
+              max="6"
+              value="2"
+            />
+          </label>
+        </form>
+
+        <div id="finding" class="finding" aria-live="polite">
+          <span class="pulse"></span>
+          <div>
+            <small>running PureScript model</small>
+            <strong>Comparing four routing policies…</strong>
+          </div>
+        </div>
+
+        <div id="strategy-grid" class="strategy-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="queue-section">
+        <div class="section-heading compact">
+          <div>
+            <p class="eyebrow">02 / inspect</p>
+            <h2>Reported load and real load diverge.</h2>
+          </div>
+          <div class="legend">
+            <span><i class="actual"></i>actual queue</span>
+            <span><i class="observed"></i>observed queue</span>
+          </div>
+        </div>
+        <div class="chart-shell">
+          <div class="chart-title">
+            <span>queue depth over time</span>
+            <small>two choices · telemetry blindspot</small>
+          </div>
+          <svg
+            id="queue-chart"
+            viewBox="0 0 1000 320"
+            role="img"
+            aria-label="Actual and observed queue depth over time"
+            preserveAspectRatio="none"
+          ></svg>
+        </div>
+        <div class="backend-panel">
+          <div>
+            <p class="eyebrow">final backend queues</p>
+            <h3>The missing series holds the work.</h3>
+          </div>
+          <div id="backend-bars" class="backend-bars"></div>
+        </div>
+      </section>
+
+      <section class="signals" id="signals">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">03 / export</p>
+            <h2>Turn the failure into queryable evidence.</h2>
+          </div>
+          <p>
+            Every run emits backend dimensions, true and observed queue depth,
+            assignment skew, p99 wait, a finding log, and one comparison trace.
+          </p>
+        </div>
+        <div class="signal-grid">
+          <article>
+            <span class="signal-number">01</span>
+            <h3>Metrics</h3>
+            <code>lab.backend.queue.depth</code>
+            <p>Group by backend ID and measurement status to expose hidden work.</p>
+          </article>
+          <article>
+            <span class="signal-number">02</span>
+            <h3>Logs</h3>
+            <code>lab.hidden_requests</code>
+            <p>A structured finding records the size and cost of the blind spot.</p>
+          </article>
+          <article>
+            <span class="signal-number">03</span>
+            <h3>Traces</h3>
+            <code>load-balancer.run</code>
+            <p>Compare policy outcomes using one span per deterministic run.</p>
+          </article>
+        </div>
+        <div class="payload">
+          <div class="payload-head">
+            <div>
+              <span class="status-dot"></span>
+              <strong>OTLP/JSON preview</strong>
+            </div>
+            <button id="copy-payload" type="button">copy payload</button>
+          </div>
+          <pre id="payload-preview">loading telemetry…</pre>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div>
+        <a class="brand" href="https://telemetry.sh">
+          <span class="brand-mark" aria-hidden="true"></span>
+          telemetry<span>.sh</span>
+        </a>
+        <p>See what the aggregate hid.</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://telemetry.sh">telemetry.sh ↗</a>
+        <a href="https://github.com/telemetry-sh/power-of-two-choices-lab">source ↗</a>
+        <a href="/api/telemetry?format=otlp">OTLP/JSON ↗</a>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -7,18 +7,21 @@
   "engines": {
     "node": ">=22.5"
   },
+  "allowScripts": {
+    "purescript@0.15.16": true,
+    "ssh2@1.17.0": true
+  },
   "scripts": {
-    "spago": "node_modules/node/bin/node node_modules/spago/bin/bundle.js",
+    "spago": "node node_modules/spago/bin/bundle.js",
     "build": "npm run spago -- build",
-    "check": "node_modules/node/bin/node --check src/server.mjs && node_modules/node/bin/node --check public/app.js",
+    "check": "node --check src/server.mjs && node --check public/app.js",
     "pretest": "npm run build",
-    "test": "node_modules/node/bin/node --test tests/*.test.mjs",
-    "start": "node_modules/node/bin/node src/server.mjs serve",
-    "simulate": "node_modules/node/bin/node src/server.mjs simulate",
-    "telemetry": "node_modules/node/bin/node src/server.mjs telemetry"
+    "test": "node --test tests/*.test.mjs",
+    "start": "node src/server.mjs serve",
+    "simulate": "node src/server.mjs simulate",
+    "telemetry": "node src/server.mjs telemetry"
   },
   "devDependencies": {
-    "node": "24.18.0",
     "purescript": "0.15.16",
     "spago": "1.0.4"
   }

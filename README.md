@@ -20,8 +20,7 @@ slowest and most overloaded machines in the pool.
 
 ## Run it
 
-Requires Node.js 22.5 or newer. The repository pins a Node 24 binary for local
-scripts, so installation also works from an older system Node.
+Requires Node.js 22.5 or newer.
 
 ```bash
 npm ci
